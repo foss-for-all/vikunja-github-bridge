@@ -1,0 +1,16 @@
+# build output
+/ghvk
+/out/
+/dist/
+
+# runtime state (SPEC 4)
+*.db
+*.db-wal
+*.db-shm
+
+# deployment secrets and instance-specific config (DEPLOY 2, 6)
+.env
+/config.yaml
+
+# source archive
+files.zip

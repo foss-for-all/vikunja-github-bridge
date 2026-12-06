@@ -1,0 +1,65 @@
+# ghvk example configuration
+#
+# Secrets never go in this file. The *_env keys name environment variables.
+# An unknown key fails startup (yaml KnownFields).
+
+# Must be a wildcard bind inside a container. On loopback neither the compose
+# port publication nor the http://ghvk:8088/vk webhook from vikunja can reach
+# it. Exposure is limited by the compose 127.0.0.1 binding and the reverse
+# proxy instead (DEPLOY 1).
+listen: "0.0.0.0:8088"
+
+# The only writable path in the container (DEPLOY 4.2).
+db_path: "/data/ghvk.db"
+log_level: "info" # debug | info | warn | error
+
+debounce: "10s" # coalescing window for Vikunja autosave events
+reconcile_interval: "15m"
+reconcile_lookback: "5m" # slack subtracted from the cursor, for clock drift
+queue_max: 10000
+
+github:
+  api_base: "https://api.github.com"
+  token_env: "GHVK_GITHUB_TOKEN" # fine-grained PAT, Issues: R/W
+  webhook_secret_env: "GHVK_GH_WEBHOOK_SECRET"
+  bot_login: "example-bot" # loop guard: ignore events this account produced
+
+vikunja:
+  api_base: "https://tasks.internal.example/api/v1"
+  token_env: "GHVK_VIKUNJA_TOKEN" # API token issued from user settings
+  webhook_secret_env: "GHVK_VK_WEBHOOK_SECRET"
+  bot_username: "gh-bridge" # loop guard: ignore events whose doer is this account
+
+# repo to project mapping. Neither repo nor project_id may repeat.
+mappings:
+  - repo: "example-org/example-repo"
+    project_id: 12
+    # Omit to autodetect at startup; the resolved id is logged.
+    kanban_view_id: 34
+
+    # Bucket id to GitHub label. Moving a card into a bucket applies its
+    # label and removes the other buckets' labels. The done bucket closes the
+    # issue.
+    buckets:
+      todo: { id: 101, label: "" } # no label means the default state
+      in_progress: { id: 102, label: "in-progress" }
+      review: { id: 103, label: "needs-review" }
+      done: { id: 104, label: "" }
+
+    default_bucket: "todo" # where a new issue lands
+
+    # GitHub label to Vikunja label id. Labels absent here are ignored in
+    # both directions; the bridge never creates labels in Vikunja, which would
+    # let them multiply without bound.
+    labels:
+      bug: 5
+      enhancement: 6
+      documentation: 7
+
+# Static GitHub login to Vikunja username mapping. An unlisted user is
+# skipped for assignment with a WARN, not treated as a failure.
+users:
+  - github: "octocat"
+    vikunja: "octo"
+  - github: "example-dev"
+    vikunja: "exdev"

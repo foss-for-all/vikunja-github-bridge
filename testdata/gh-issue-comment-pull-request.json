@@ -1,0 +1,33 @@
+{
+  "action": "created",
+  "issue": {
+    "url": "https://api.github.com/repos/example-org/example-repo/issues/43",
+    "html_url": "https://github.com/example-org/example-repo/pull/43",
+    "number": 43,
+    "title": "config: reject unknown yaml keys",
+    "user": { "login": "example-dev", "id": 1001, "type": "User" },
+    "labels": [],
+    "state": "open",
+    "assignees": [],
+    "pull_request": {
+      "url": "https://api.github.com/repos/example-org/example-repo/pulls/43",
+      "html_url": "https://github.com/example-org/example-repo/pull/43",
+      "diff_url": "https://github.com/example-org/example-repo/pull/43.diff",
+      "patch_url": "https://github.com/example-org/example-repo/pull/43.patch",
+      "merged_at": null
+    },
+    "body": "Fixes #42."
+  },
+  "comment": {
+    "id": 900002,
+    "user": { "login": "octocat", "id": 1, "type": "User" },
+    "body": "LGTM."
+  },
+  "repository": {
+    "id": 186853002,
+    "name": "example-repo",
+    "full_name": "example-org/example-repo",
+    "owner": { "login": "example-org", "id": 6811672, "type": "Organization" }
+  },
+  "sender": { "login": "octocat", "id": 1, "type": "User" }
+}

@@ -1,0 +1,11 @@
+.git
+.gitignore
+.dockerignore
+# never let a real config or its secrets into a build layer
+config.yaml
+.env
+*.db
+*.db-wal
+*.db-shm
+docker-compose.yml
+*.md

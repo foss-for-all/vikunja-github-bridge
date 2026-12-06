@@ -1,0 +1,27 @@
+{
+  "event_name": "task.updated",
+  "time": "2026-08-20T10:00:00Z",
+  "data": {
+    "task": {
+      "id": 42,
+      "title": "Crash when parsing empty config",
+      "description": "<p>Starting the daemon with an empty config.yaml panics.</p>",
+      "done": false,
+      "done_at": null,
+      "bucket_id": 102,
+      "project_id": 12,
+      "identifier": "#7",
+      "index": 7,
+      "position": 200,
+      "labels": null,
+      "assignees": null,
+      "created": "2026-08-20T09:00:01Z",
+      "updated": "2026-08-20T10:00:00Z"
+    },
+    "doer": {
+      "id": 2,
+      "username": "octo",
+      "name": ""
+    }
+  }
+}

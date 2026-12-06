@@ -1,0 +1,86 @@
+# Vikunja + PostgreSQL + the ghvk bridge
+#
+# Assumes a reverse proxy on the host terminates TLS (DEPLOY 5 gives an
+# Apache configuration). Every container binds to 127.0.0.1 only.
+#
+# Secrets never go in this file; they come from .env (mode 0600), which must
+# be gitignored.
+
+services:
+  vikunja:
+    image: vikunja/vikunja:2.5.0
+    environment:
+      # Behind a reverse proxy, so this must be the real external URL. Get it
+      # wrong and OIDC redirect_uri and every email link break.
+      VIKUNJA_SERVICE_PUBLICURL: "https://${VIKUNJA_DOMAIN}/"
+      VIKUNJA_SERVICE_JWTSECRET: "${VIKUNJA_JWT_SECRET}"
+
+      VIKUNJA_DATABASE_TYPE: postgres
+      VIKUNJA_DATABASE_HOST: db
+      VIKUNJA_DATABASE_USER: vikunja
+      VIKUNJA_DATABASE_PASSWORD: "${POSTGRES_PASSWORD}"
+      VIKUNJA_DATABASE_DATABASE: vikunja
+
+      # Required for the bridge to work at all.
+      # Vikunja 2.2.2+ applies SSRF protection to every outgoing HTTP request,
+      # and the docker network (172.16.0.0/12) counts as non-routable. With
+      # this false, webhooks aimed at the bridge are silently dropped.
+      VIKUNJA_OUTGOINGREQUESTS_ALLOWNONROUTABLEIPS: "true"
+
+      # Confirm the exact key names against the config documentation for the
+      # deployed version.
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: "false"
+    ports:
+      - "127.0.0.1:3456:3456"
+    volumes:
+      - ./files:/app/vikunja/files
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: vikunja
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: vikunja
+    volumes:
+      # postgres:18 moved VOLUME to /var/lib/postgresql. Mounting
+      # /var/lib/postgresql/data instead puts the real data in an anonymous
+      # volume that disappears on docker compose down. This path is correct.
+      - ./db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER"]
+      interval: 2s
+      start_period: 30s
+    restart: unless-stopped
+
+  # Enable the bridge once M2 is done (DEPLOY 2); keep it commented until then.
+  # ghvk:
+  #   build:
+  #     context: ./ghvk
+  #     args:
+  #       VERSION: "${GHVK_VERSION:-dev}"
+  #   environment:
+  #     GHVK_GITHUB_TOKEN: "${GHVK_GITHUB_TOKEN}"
+  #     GHVK_GH_WEBHOOK_SECRET: "${GHVK_GH_WEBHOOK_SECRET}"
+  #     GHVK_VIKUNJA_TOKEN: "${GHVK_VIKUNJA_TOKEN}"
+  #     GHVK_VK_WEBHOOK_SECRET: "${GHVK_VK_WEBHOOK_SECRET}"
+  #   volumes:
+  #     - ./ghvk/config.yaml:/etc/ghvk/config.yaml:ro
+  #     # Host directory must be owned by 65532 for nonroot to write (DEPLOY 4.3).
+  #     - ./ghvk-data:/data
+  #   ports:
+  #     # Only /gh is exposed externally, through the reverse proxy (DEPLOY 1).
+  #     - "127.0.0.1:8088:8088"
+  #   healthcheck:
+  #     # No shell on distroless, so the binary probes itself. Same command as
+  #     # the Dockerfile HEALTHCHECK, repeated here to make it explicit.
+  #     test: ["CMD", "/usr/local/bin/ghvk", "-config", "/etc/ghvk/config.yaml", "-healthcheck"]
+  #     interval: 30s
+  #     timeout: 5s
+  #     start_period: 5s
+  #   depends_on:
+  #     - vikunja
+  #   restart: unless-stopped

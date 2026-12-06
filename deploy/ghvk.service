@@ -1,0 +1,54 @@
+# Runs ghvk directly rather than in a container. The container path in
+# DEPLOY.md is the supported deployment; this unit exists for hosts that do not
+# run Docker.
+#
+#   install -m0755 ghvk /usr/local/bin/ghvk
+#   install -m0644 deploy/ghvk.service /etc/systemd/system/
+#   install -d -o ghvk -g ghvk /var/lib/ghvk
+#   systemctl daemon-reload && systemctl enable --now ghvk
+
+[Unit]
+Description=ghvk GitHub issue to Vikunja bridge
+Documentation=https://github.com/OctopusET/ghvk
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=ghvk
+Group=ghvk
+ExecStart=/usr/local/bin/ghvk -config /etc/ghvk/config.yaml
+
+# Secrets come from the environment, never from the config file (SPEC 5).
+# Mode 0600, owned by root, readable by the service user only.
+EnvironmentFile=/etc/ghvk/ghvk.env
+
+Restart=always
+RestartSec=5s
+
+# SIGTERM drains the queue; give it the same budget the code uses.
+KillSignal=SIGTERM
+TimeoutStopSec=40s
+
+StateDirectory=ghvk
+WorkingDirectory=/var/lib/ghvk
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ReadWritePaths=/var/lib/ghvk
+
+[Install]
+WantedBy=multi-user.target
